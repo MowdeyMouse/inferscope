@@ -10,8 +10,9 @@ should answer: given this machine, what will a model do, and what will it cost?
 
 - GTX 1070 Ti (Pascal, 8 GB)
 - Snapdragon X Elite laptop
-- NVIDIA Jetson Nano
-- Rented cloud GPUs
+- NVIDIA Jetson Nano (4 GB)
+
+Published RTX 5070 and DGX numbers serve as reference points, not as measurements from this project.
 
 ## Development
 

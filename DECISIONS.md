@@ -6,7 +6,7 @@ One entry per real decision: what I chose, what I rejected, and why.
 
 ## ADR-001: How benchmark results are stored
 
-**Status:** proposed
+**Status:** storage format set by ADR-003 (Parquet + DuckDB); record schema still open
 
 **Options:**
 - **A. Raw JSONL per trial (immutable), plus a derived SQLite/DuckDB built from it.** Nested
@@ -51,3 +51,17 @@ later the Jetson and Snapdragon backends.
 hours I have, and boilerplate teaches me little).
 
 **Why:** The hand-written parts are the ones behind the research claims.
+
+---
+
+## ADR-003: Project scope and stack
+
+**Status:** accepted, 2026-12-13
+
+**Decision:** Cross-device benchmark of LLM, VLM, CNN and RNN inference on a 1070 Ti, a Jetson Nano
+and a Snapdragon X Elite. Go control plane, Python harness, llama-server and ONNX Runtime, Parquet
+and DuckDB, static D3.js report.
+
+**Replaces:** the earlier LLM-only plan with its agent, Azure and gateway blocks.
+
+**Why:** _(mine)_
