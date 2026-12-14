@@ -1,0 +1,22 @@
+# Model weights are never committed
+*.gguf
+*.onnx
+*.onnx.data
+*.safetensors
+*.pt
+*.pth
+models/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets and derived databases
+.env
+*.duckdb
+*.sqlite
