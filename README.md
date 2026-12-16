@@ -56,6 +56,7 @@ None of this is built yet, apart from the hashing.
 - GTX 1070 Ti (Pascal, 8 GB)
 - Snapdragon X Elite laptop
 - NVIDIA Jetson Nano (4 GB)
+- A rented modern GPU, for serving under load
 
 Published RTX 5070 and DGX numbers serve as reference points, not as measurements from this project.
 

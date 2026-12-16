@@ -65,3 +65,18 @@ and DuckDB, static D3.js report.
 **Replaces:** the earlier LLM-only plan with its agent, Azure and gateway blocks.
 
 **Why:** _(mine)_
+
+---
+
+## ADR-004: Add serving under load, trim the report and RNNs
+
+**Status:** accepted, 2026-12-16. Changes parts of ADR-003.
+
+**Decision:** Add concurrency load tests and a vLLM or SGLang comparison on a rented GPU. Drop RNNs
+and the D3.js page. Build the Go control plane only as far as the load tests need. An upstream
+contribution and one CUDA or Triton kernel are stretch goals.
+
+**Evidence:** inference job postings seen on 2026-12-16 name production engines such as vLLM and
+SGLang, mostly via third-party job boards.
+
+**Why:** _(mine)_

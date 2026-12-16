@@ -9,10 +9,10 @@ it as your understanding changes, and record the reason in [DECISIONS.md](../DEC
 
 Old and edge hardware (a 2017 desktop GPU, a 4 GB Jetson Nano, a laptop with an NPU) still gets
 asked to run modern models. The output is a harness that measures them honestly, a dataset, and a
-write-up of where each device hits its limits.
+write-up of where each device hits its limits, for one request and for many at once.
 
-Out of scope: writing CUDA kernels, serving frameworks such as vLLM, training models, and a backend
-for the report page.
+Out of scope: training models and a backend for the report. CUDA kernels are a stretch goal, not part
+of the core.
 
 ## How to work an open-ended task
 
@@ -38,8 +38,8 @@ before merging.
 LLM latency and power on the GTX 1070 Ti only, repeated and with its environment recorded. That is
 phases 1 to 3 on one device with one model. It is small enough to finish and worth showing.
 
-The phases keep the order of the six-week plan. The pace does not: at about 8.5 hours a week, expect
-roughly ten weeks in total. When a phase is done, its exit check matters more than its date.
+Serving under load (phase 4) comes right after it. At about 8.5 hours a week the whole plan is more
+than ten weeks, so finish each phase's exit check before starting the next.
 
 ## Phase 1: engines run
 
@@ -75,13 +75,11 @@ roughly ten weeks in total. When a phase is done, its exit check matters more th
 | 2.3 Runner loop: warmup, repeats | You | same config gives a spread you can report |
 | 2.4 Config schema and run ID | You design, Claude plumbs | a JSON file fully describes a run |
 | 2.5 Record schema (ADR-001) | You | the open questions are answered |
-| 2.6 Go control plane calls the runner | You | one job runs end to end |
 
 **Research questions**
 - Where does the TTFT clock start? Is the first streamed chunk always the first token?
 - Which clock in Python is safe for measuring intervals, and why not wall-clock time?
 - What must be in the config for someone else to reproduce the run?
-- What does Go do here that Python could not? If the answer is little, when should it be built?
 
 **Exit check:** explain one record, field by field, without looking at the code.
 
@@ -106,16 +104,39 @@ roughly ten weeks in total. When a phase is done, its exit check matters more th
 **Read:** [NVML API](https://docs.nvidia.com/deploy/nvml-api/),
 [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/)
 
-## Phase 4: model suite
+## Phase 4: serving under load
 
-**Goal:** LLM, VLM, CNN and RNN behind the same interface.
+**Goal:** know how throughput and latency change as concurrent requests rise, and why.
 
 | Task | Who | Done when |
 |---|---|---|
-| 4.1 CNN and RNN through ONNX Runtime | You (interface), Claude (tests) | same record shape as the LLM, or a documented difference |
-| 4.2 VLM with `--mmproj` | You | image prefill shows up separately |
-| 4.3 Log CPU fallback | You | percentage of graph nodes on the accelerator is in the record |
-| 4.4 Jetson and Snapdragon backends | Claude | your interface did not have to change, or you know why it did |
+| 4.1 Load generator for `llama-server` | You | concurrency is a config value, and each request keeps its own timestamps |
+| 4.2 Throughput and p99 curves on the 1070 Ti | You | you can point at where latency turns up and name the cause |
+| 4.3 vLLM or SGLang on a rented modern GPU | You | same model and workload as `llama.cpp` there, with every difference listed |
+| 4.4 Go control plane, only as far as the load tests need | You | it queues and runs a sweep unattended |
+
+**Research questions**
+- What is continuous batching, and what would static batching do to p99?
+- How does the KV cache grow with concurrency, and what happens when it runs out?
+- Does your load generator wait for a reply before sending the next request? What does that hide?
+- Which should write the load generator, Python or Go? What would make you choose?
+- What will the rented GPU cost, and what is your spending limit?
+
+**Read:** [server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md),
+[vLLM docs](https://docs.vllm.ai/), [SGLang docs](https://docs.sglang.ai/)
+
+**Exit check:** explain one curve to someone, including what you would change to move it.
+
+## Phase 5: model suite
+
+**Goal:** LLM, VLM and CNN behind the same interface.
+
+| Task | Who | Done when |
+|---|---|---|
+| 5.1 CNN through ONNX Runtime | You (interface), Claude (tests) | same record shape as the LLM, or a documented difference |
+| 5.2 VLM with `--mmproj` | You | image prefill shows up separately |
+| 5.3 Log CPU fallback | You | percentage of graph nodes on the accelerator is in the record |
+| 5.4 Jetson and Snapdragon backends | Claude | your interface did not have to change, or you know why it did |
 
 **Research questions**
 - A CNN has no tokens. What is its equivalent of TTFT and TPOT?
@@ -126,35 +147,44 @@ roughly ten weeks in total. When a phase is done, its exit check matters more th
 [multimodal in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md),
 [jetson-stats](https://github.com/rbonghi/jetson_stats)
 
-## Phase 5: sweep and analysis
+## Phase 6: sweep and analysis
 
 **Goal:** a matrix of runs you trust, and findings you can defend.
 
 | Task | Who | Done when |
 |---|---|---|
-| 5.1 Choose the matrix | You | each comparison changes one variable |
-| 5.2 Small quality eval | You | quantization levels have a quality score, not only speed |
-| 5.3 Run the sweep | You | failed runs can resume without silently mixing environments |
-| 5.4 DuckDB analysis | You | p50, p95 and spread for every cell |
-| 5.5 Compare with published numbers | You | every difference in setup is listed beside the figure |
+| 6.1 Choose the matrix | You | each comparison changes one variable |
+| 6.2 Small quality eval | You | quantization levels have a quality score, not only speed |
+| 6.3 Run the sweep | You | failed runs can resume without silently mixing environments |
+| 6.4 DuckDB analysis | You | p50, p95 and spread for every cell |
+| 6.5 Compare with published numbers | You | every difference in setup is listed beside the figure |
 
 **Research questions**
 - How many repeats until the median stops moving?
 - When does a laptop or Jetson start throttling, and what do you report then?
 - What result would prove your crossover idea wrong?
 
-## Phase 6: report and release
+## Phase 7: report and release
 
 **Goal:** someone else can read it and reproduce it.
 
 | Task | Who | Done when |
 |---|---|---|
-| 6.1 Static D3 report | Claude | every chart traces to run IDs |
-| 6.2 Dataset on Hugging Face | Claude plumbs, you write the card | limits and power boundaries are stated |
-| 6.3 Write-up | You | three findings, each with its evidence |
-| 6.4 Post and ask for criticism | You | you answered at least one hard question |
+| 7.1 Written report with plain charts | Claude plots, you write | every chart traces to run IDs |
+| 7.2 Dataset on Hugging Face | Claude plumbs, you write the card | limits and power boundaries are stated |
+| 7.3 Write-up | You | three findings, each with its evidence |
+| 7.4 Post and ask for criticism | You | you answered at least one hard question |
 
 **Read:** [DuckDB docs](https://duckdb.org/docs/). Go beginners: [Tour of Go](https://go.dev/tour/).
+
+## Stretch goals
+
+Only after phase 4.
+
+| Goal | Done when |
+|---|---|
+| A fix or benchmark merged into `llama.cpp`, vLLM or SGLang | a maintainer accepted it, and it came from a problem you hit |
+| One small CUDA or Triton kernel | measured against the library version, and you can explain the gap |
 
 ## Weekly check-in
 
